@@ -5,7 +5,12 @@ import 'package:southsea_cinema/repositories/customer_settings_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class SettingsView extends StatefulWidget {
-  const SettingsView({super.key});
+  final Future<void> Function(ThemeMode) onThemeModeChanged;
+
+  const SettingsView({
+    super.key,
+    required this.onThemeModeChanged,
+  });
 
   @override
   State<SettingsView> createState() => _SettingsViewState();
@@ -22,6 +27,7 @@ class _SettingsViewState extends State<SettingsView> {
   bool receiveNews = false;
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isChangingTheme = false;
 
   @override
   void initState() {
@@ -110,6 +116,32 @@ class _SettingsViewState extends State<SettingsView> {
     await _loadSettings();
   }
 
+  Future<void> _changeThemeMode(bool isDarkMode) async {
+    setState(() {
+      _isChangingTheme = true;
+    });
+
+    try {
+      await widget.onThemeModeChanged(
+        isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to save theme preference'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isChangingTheme = false;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -121,8 +153,13 @@ class _SettingsViewState extends State<SettingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+    final Color textColor =
+        isDarkMode ? cinemaFontWhite : theme.colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: cinemaBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(appTitle),
       ),
@@ -140,22 +177,22 @@ class _SettingsViewState extends State<SettingsView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'My Settings',
-                      style: cinemaHeaderStyle,
+                      style: cinemaHeaderStyle.copyWith(
+                        color: textColor,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _nameController,
                       enabled: !_isSaving,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Full Name',
-                        labelStyle: TextStyle(
-                          color: cinemaFontWhite,
-                        ),
+                        labelStyle: TextStyle(color: textColor),
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
@@ -170,14 +207,12 @@ class _SettingsViewState extends State<SettingsView> {
                       controller: _addressController,
                       enabled: !_isSaving,
                       maxLines: 3,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Address',
-                        labelStyle: TextStyle(
-                          color: cinemaFontWhite,
-                        ),
+                        labelStyle: TextStyle(color: textColor),
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
@@ -192,14 +227,12 @@ class _SettingsViewState extends State<SettingsView> {
                       controller: _emailController,
                       enabled: !_isSaving,
                       keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Email Address',
-                        labelStyle: TextStyle(
-                          color: cinemaFontWhite,
-                        ),
+                        labelStyle: TextStyle(color: textColor),
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
@@ -225,14 +258,12 @@ class _SettingsViewState extends State<SettingsView> {
                       controller: _patronController,
                       enabled: !_isSaving,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Patron Number',
-                        labelStyle: TextStyle(
-                          color: cinemaFontWhite,
-                        ),
+                        labelStyle: TextStyle(color: textColor),
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
@@ -244,11 +275,9 @@ class _SettingsViewState extends State<SettingsView> {
                     ),
                     const SizedBox(height: 16),
                     SwitchListTile(
-                      title: const Text(
+                      title: Text(
                         'Receive news by email',
-                        style: TextStyle(
-                          color: cinemaFontWhite,
-                        ),
+                        style: TextStyle(color: textColor),
                       ),
                       value: receiveNews,
                       activeThumbColor: cinemaBrand,
@@ -259,6 +288,15 @@ class _SettingsViewState extends State<SettingsView> {
                                 receiveNews = value;
                               });
                             },
+                    ),
+                    SwitchListTile(
+                      title: Text(
+                        'Dark mode',
+                        style: TextStyle(color: textColor),
+                      ),
+                      value: isDarkMode,
+                      activeThumbColor: cinemaBrand,
+                      onChanged: _isChangingTheme ? null : _changeThemeMode,
                     ),
                     const SizedBox(height: 24),
                     Wrap(

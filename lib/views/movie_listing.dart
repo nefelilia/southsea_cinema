@@ -23,8 +23,15 @@ class _MovieListingState extends State<MovieListing> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDarkMode = theme.brightness == Brightness.dark;
+    final Color textColor =
+        isDarkMode ? cinemaFontWhite : theme.colorScheme.onSurface;
+    final Color mutedTextColor =
+        isDarkMode ? cinemaFontMuted : theme.colorScheme.onSurfaceVariant;
+
     return Scaffold(
-      backgroundColor: cinemaBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(appTitle),
         automaticallyImplyLeading: false,
@@ -52,7 +59,9 @@ class _MovieListingState extends State<MovieListing> {
               children: [
                 Text(
                   widget.movie.title,
-                  style: cinemaHeaderStyle,
+                  style: cinemaHeaderStyle.copyWith(
+                    color: textColor,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -67,8 +76,8 @@ class _MovieListingState extends State<MovieListing> {
                 const SizedBox(height: 16),
                 Text(
                   widget.movie.synopsis,
-                  style: const TextStyle(
-                    color: cinemaFontMuted,
+                  style: TextStyle(
+                    color: mutedTextColor,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -76,15 +85,15 @@ class _MovieListingState extends State<MovieListing> {
                   children: [
                     Text(
                       widget.movie.ageRating,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
                     ),
                     const SizedBox(width: 20),
                     Text(
                       widget.movie.runtime,
-                      style: const TextStyle(
-                        color: cinemaFontWhite,
+                      style: TextStyle(
+                        color: textColor,
                       ),
                     ),
                   ],
@@ -92,15 +101,15 @@ class _MovieListingState extends State<MovieListing> {
                 const SizedBox(height: 12),
                 Text(
                   'Screening: ${widget.movie.screeningTime}',
-                  style: const TextStyle(
-                    color: cinemaFontWhite,
+                  style: TextStyle(
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Ticket: ${widget.movie.formattedPrice}',
-                  style: const TextStyle(
-                    color: cinemaFontWhite,
+                  style: TextStyle(
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -109,11 +118,9 @@ class _MovieListingState extends State<MovieListing> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'Tickets',
-                      style: TextStyle(
-                        color: cinemaFontWhite,
-                      ),
+                      style: TextStyle(color: textColor),
                     ),
                     SizedBox(
                       width: isNarrow ? 0 : 12,
@@ -158,8 +165,8 @@ class _MovieListingState extends State<MovieListing> {
                     ),
                     Text(
                       '$addedQuantity ticket(s) added to order',
-                      style: const TextStyle(
-                        color: cinemaFontMuted,
+                      style: TextStyle(
+                        color: mutedTextColor,
                       ),
                     ),
                   ],

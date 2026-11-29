@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/models/movie.dart';
@@ -19,6 +20,43 @@ void main() {
     posterImagePath: 'assets/images/harry_potter_1.jpg',
   );
 
+  ThemeData lightTheme() {
+    return ThemeData.light().copyWith(
+      scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: cinemaBrand,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: cinemaBrand,
+        onPrimary: cinemaBackground,
+        surface: Colors.white,
+        onSurface: cinemaBackground,
+      ),
+    );
+  }
+
+  ThemeData darkTheme() {
+    return ThemeData.dark().copyWith(
+      scaffoldBackgroundColor: cinemaBackground,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: cinemaBrand,
+        primary: cinemaBrand,
+        surface: cinemaSurface,
+      ).copyWith(
+        brightness: Brightness.dark,
+      ),
+    );
+  }
+
+  Widget basketApp(ThemeMode themeMode) {
+    return MaterialApp(
+      theme: lightTheme(),
+      darkTheme: darkTheme(),
+      themeMode: themeMode,
+      home: const BasketView(),
+    );
+  }
+
   setUp(() async {
     basketRepository.clearBasket();
     sqfliteFfiInit();
@@ -36,6 +74,133 @@ void main() {
 
   tearDown(() async {
     await CinemaDatabase.instance.close();
+  });
+
+  testWidgets('Basket and booking details follow light and dark themes',
+      (WidgetTester tester) async {
+    basketRepository.addTickets(testMovie, 2);
+
+    await tester.runAsync(() async {
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1001,
+          summary: '1 x Harry Potter and the Chamber of Secrets',
+          total: 15.00,
+          date: '02/01/2026 11:00',
+        ),
+      );
+    });
+
+    for (final ThemeMode themeMode in [ThemeMode.dark, ThemeMode.light]) {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(basketApp(themeMode));
+        await tester.pumpAndSettle();
+      });
+
+      final ThemeData theme = Theme.of(
+        tester.element(find.byType(BasketView)),
+      );
+      final Color textColor = themeMode == ThemeMode.dark
+          ? cinemaFontWhite
+          : theme.colorScheme.onSurface;
+      final Color mutedTextColor = themeMode == ThemeMode.dark
+          ? Colors.grey
+          : theme.colorScheme.onSurfaceVariant;
+      final Scaffold scaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(BasketView),
+          matching: find.byType(Scaffold),
+        ),
+      );
+
+      expect(scaffold.backgroundColor, theme.scaffoldBackgroundColor);
+      expect(
+        tester.widget<Text>(find.text('My Basket')).style?.color,
+        textColor,
+      );
+      expect(
+        tester.widget<Text>(find.text(testMovie.title)).style?.color,
+        textColor,
+      );
+      expect(
+        tester.widget<Card>(find.byType(Card).first).color,
+        theme.colorScheme.surface,
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Booking #1001'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      expect(
+        tester.widget<Text>(find.text('Booking #1001')).style?.color,
+        textColor,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.text('1 x Harry Potter and the Chamber of Secrets'),
+            )
+            .style
+            ?.color,
+        textColor,
+      );
+      expect(
+        tester.widget<Text>(find.text('02/01/2026 11:00')).style?.color,
+        mutedTextColor,
+      );
+      expect(
+        tester
+            .widget<Card>(
+              find.ancestor(
+                of: find.text('Booking #1001'),
+                matching: find.byType(Card),
+              ),
+            )
+            .color,
+        theme.colorScheme.surface,
+      );
+    }
+  });
+
+  testWidgets('Light theme keeps empty and booking error messages readable',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await tester.pumpWidget(basketApp(ThemeMode.light));
+      await tester.pumpAndSettle();
+    });
+
+    final ThemeData theme = Theme.of(
+      tester.element(find.byType(BasketView)),
+    );
+
+    expect(
+      tester.widget<Text>(find.text('Your basket is empty')).style?.color,
+      theme.colorScheme.onSurface,
+    );
+    expect(
+      tester.widget<Text>(find.text('No bookings yet')).style?.color,
+      theme.colorScheme.onSurfaceVariant,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() async {
+      final Database database = await CinemaDatabase.instance.database;
+      await database.execute('DROP TABLE bookings');
+
+      await tester.pumpWidget(basketApp(ThemeMode.light));
+      await tester.pumpAndSettle();
+    });
+
+    final Text errorMessage = tester.widget<Text>(
+      find.textContaining('Could not load bookings:'),
+    );
+    final ThemeData errorTheme = Theme.of(
+      tester.element(find.byType(BasketView)),
+    );
+
+    expect(errorMessage.style?.color, errorTheme.colorScheme.onSurface);
   });
 
   testWidgets('Checkout saves the booking and clears the basket',

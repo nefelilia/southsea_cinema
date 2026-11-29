@@ -52,16 +52,22 @@ class _HomeViewState extends State<HomeView> {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color textColor = theme.brightness == Brightness.dark
+        ? cinemaFontWhite
+        : theme.colorScheme.onSurface;
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(appTitle),
       ),
       drawer: const NavDrawer(),
-      body: _buildBody(),
+      body: _buildBody(textColor),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(Color textColor) {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -74,8 +80,8 @@ class _HomeViewState extends State<HomeView> {
       return Center(
         child: Text(
           _errorMessage!,
-          style: const TextStyle(
-            color: cinemaFontWhite,
+          style: TextStyle(
+            color: textColor,
             fontSize: 18,
           ),
         ),
@@ -83,11 +89,11 @@ class _HomeViewState extends State<HomeView> {
     }
 
     if (_movies.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'No movies available',
           style: TextStyle(
-            color: cinemaFontWhite,
+            color: textColor,
             fontSize: 18,
           ),
         ),
