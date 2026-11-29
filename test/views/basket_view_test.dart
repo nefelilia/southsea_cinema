@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:southsea_cinema/database/cinema_db.dart';
+import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/movie.dart';
+import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/views/basket_view.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  const Movie testMovie = Movie(
+    id: 'hp1',
+    title: 'Harry Potter and the Philosopher\'s Stone',
+    synopsis: 'Harry discovers he is a wizard.',
+    ageRating: 'PG',
+    runtime: '2h 32m',
+    screeningTime: '14:00',
+    ticketPrice: 8.50,
+    posterImagePath: 'assets/images/harry_potter_1.jpg',
+  );
+
+  setUp(() async {
+    basketRepository.clearBasket();
+    sqfliteFfiInit();
+
+    final Database database =
+        await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: CinemaDatabase.instance.createTables,
+      ),
+    );
+
+    CinemaDatabase.instance.setDatabase(database);
+  });
+
+  tearDown(() async {
+    await CinemaDatabase.instance.close();
+  });
+
+  testWidgets('Checkout saves the booking and clears the basket',
+      (WidgetTester tester) async {
+    basketRepository.addTickets(testMovie, 2);
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('CHECKOUT'));
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pumpAndSettle();
+
+    final List<Booking>? bookings =
+        await tester.runAsync(() async {
+      return await CinemaDatabase.instance.getAllBookings();
+    });
+
+    expect(bookings, isNotNull);
+
+    if (bookings != null) {
+      expect(bookings.length, 1);
+      expect(bookings[0].bookingNumber, 1001);
+      expect(
+        bookings[0].summary,
+        '2 x Harry Potter and the Philosopher\'s Stone',
+      );
+      expect(bookings[0].total, 17.00);
+    }
+
+    expect(basketRepository.items, isEmpty);
+    expect(find.text('Your basket is empty'), findsOneWidget);
+    expect(find.text('Booking #1001'), findsOneWidget);
+  });
+
+  testWidgets('Checkout keeps the basket when saving fails',
+      (WidgetTester tester) async {
+    basketRepository.addTickets(testMovie, 2);
+
+    await tester.runAsync(() async {
+      final Database database =
+          await CinemaDatabase.instance.database;
+
+      await database.execute('DROP TABLE bookings');
+
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('CHECKOUT'));
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pumpAndSettle();
+
+    expect(basketRepository.items.length, 1);
+    expect(basketRepository.totalTickets, 2);
+    expect(find.text(testMovie.title), findsOneWidget);
+    expect(
+      find.textContaining('Could not save your booking'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Past bookings appear newest first',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1001,
+          summary: '1 x Harry Potter and the Chamber of Secrets',
+          total: 9.50,
+          date: '01/01/2026 10:00',
+        ),
+      );
+
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1002,
+          summary: '2 x Harry Potter and the Philosopher\'s Stone',
+          total: 17.00,
+          date: '02/01/2026 11:00',
+        ),
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pump();
+
+    expect(find.text('Booking #1002'), findsOneWidget);
+    expect(find.text('Booking #1001'), findsOneWidget);
+    expect(
+      find.text('2 x Harry Potter and the Philosopher\'s Stone'),
+      findsOneWidget,
+    );
+
+    final double newestY =
+        tester.getTopLeft(find.text('Booking #1002')).dy;
+
+    final double oldestY =
+        tester.getTopLeft(find.text('Booking #1001')).dy;
+
+    expect(newestY, lessThan(oldestY));
+  });
+
+  testWidgets('Past bookings shows an empty state',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pump();
+
+    expect(find.text('No bookings yet'), findsOneWidget);
+  });
+}
