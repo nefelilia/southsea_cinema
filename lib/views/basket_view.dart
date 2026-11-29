@@ -258,6 +258,7 @@ class _BasketViewState extends State<BasketView> {
                         },
                       ),
                       IconButton(
+                        key: ValueKey(item.movie.id),
                         icon: const Icon(Icons.delete),
                         color: cinemaBrand,
                         tooltip: 'Remove movie',

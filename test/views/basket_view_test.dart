@@ -163,4 +163,54 @@ void main() {
 
     expect(find.text('No bookings yet'), findsOneWidget);
   });
+  testWidgets('Deleting the middle movie keeps the other two',
+      (WidgetTester tester) async {
+    const Movie secondMovie = Movie(
+      id: 'hp2',
+      title: 'Harry Potter and the Chamber of Secrets',
+      synopsis: 'Harry returns to Hogwarts.',
+      ageRating: 'PG',
+      runtime: '2h 41m',
+      screeningTime: '17:30',
+      ticketPrice: 9.50,
+      posterImagePath: 'assets/images/harry_potter_2.jpg',
+    );
+
+    const Movie thirdMovie = Movie(
+      id: 'hp3',
+      title: 'Harry Potter and the Prisoner of Azkaban',
+      synopsis: 'Harry begins his third year at Hogwarts.',
+      ageRating: 'PG',
+      runtime: '2h 22m',
+      screeningTime: '20:00',
+      ticketPrice: 10.00,
+      posterImagePath: 'assets/images/harry_potter_3.jpg',
+    );
+
+    basketRepository.addTickets(testMovie, 1);
+    basketRepository.addTickets(secondMovie, 1);
+    basketRepository.addTickets(thirdMovie, 1);
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pump();
+
+    expect(find.text(testMovie.title), findsOneWidget);
+    expect(find.text(secondMovie.title), findsOneWidget);
+    expect(find.text(thirdMovie.title), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('hp2')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(testMovie.title), findsOneWidget);
+    expect(find.text(secondMovie.title), findsNothing);
+    expect(find.text(thirdMovie.title), findsOneWidget);
+
+    expect(basketRepository.items.length, 2);
+  });
 }
