@@ -12,6 +12,12 @@
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome"
+    },
+    {
+      "name": "Southsea Cinema (Android)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "emulator-5554"
     }
   ]
 }
