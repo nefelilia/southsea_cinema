@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
@@ -64,8 +65,10 @@ void main() {
     final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: CinemaDatabase.instance.createTables,
+        onUpgrade: CinemaDatabase.instance.upgradeDatabase,
+        onConfigure: CinemaDatabase.instance.configureDatabase,
       ),
     );
 
@@ -235,6 +238,12 @@ void main() {
         '2 x Harry Potter and the Philosopher\'s Stone',
       );
       expect(bookings[0].total, 17.00);
+      expect(bookings[0].items.length, 1);
+      expect(bookings[0].items[0].movieId, testMovie.id);
+      expect(bookings[0].items[0].movieTitle, testMovie.title);
+      expect(bookings[0].items[0].unitPrice, testMovie.ticketPrice);
+      expect(bookings[0].items[0].quantity, 2);
+      expect(bookings[0].items[0].lineTotal, 17.00);
     }
 
     expect(basketRepository.items, isEmpty);
@@ -269,6 +278,54 @@ void main() {
     expect(find.text(testMovie.title), findsOneWidget);
     expect(
       find.textContaining('Could not save your booking'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Past bookings show items or legacy summaries',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await CinemaDatabase.instance.insertBookingWithItems(
+        const Booking(
+          bookingNumber: 1002,
+          summary: '2 x Harry Potter and the Philosopher\'s Stone',
+          total: 17.00,
+          date: '02/01/2026 11:00',
+        ),
+        const <BasketItem>[
+          BasketItem(
+            movie: testMovie,
+            quantity: 2,
+          ),
+        ],
+      );
+
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1001,
+          summary: '1 x Harry Potter and the Chamber of Secrets',
+          total: 9.50,
+          date: '01/01/2026 10:00',
+        ),
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: BasketView()),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    await tester.pump();
+
+    expect(
+      find.text(
+        'Harry Potter and the Philosopher\'s Stone - 2 ticket(s) x '
+        '£8.50 = £17.00',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('1 x Harry Potter and the Chamber of Secrets'),
       findsOneWidget,
     );
   });

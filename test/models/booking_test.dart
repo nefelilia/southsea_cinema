@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 
 void main() {
   const Booking booking = Booking(
@@ -46,5 +47,33 @@ void main() {
 
     expect(restored.total, 17.0);
     expect(restored.total, isA<double>());
+  });
+
+  test('New bookings have no items by default', () {
+    expect(booking.items, isEmpty);
+  });
+
+  test('Bookings can contain booking items', () {
+    const BookingItem item = BookingItem(
+      id: 4,
+      bookingId: 7,
+      movieId: 'hp1',
+      movieTitle: 'Harry Potter and the Philosopher\'s Stone',
+      unitPrice: 8.50,
+      quantity: 2,
+    );
+
+    final Booking bookingWithItems = Booking(
+      id: 7,
+      bookingNumber: 1004,
+      summary: '2 x Harry Potter and the Philosopher\'s Stone',
+      total: 17.00,
+      date: '01/01/2026 09:05',
+      items: const <BookingItem>[item],
+    );
+
+    expect(bookingWithItems.items.length, 1);
+    expect(bookingWithItems.items[0].movieTitle,
+        'Harry Potter and the Philosopher\'s Stone');
   });
 }

@@ -86,7 +86,10 @@ class _BasketViewState extends State<BasketView> {
         date: date,
       );
 
-      await database.insertBooking(booking);
+      await database.insertBookingWithItems(
+        booking,
+        basketRepository.items,
+      );
 
       basketRepository.clearBasket();
 
@@ -150,10 +153,22 @@ class _BasketViewState extends State<BasketView> {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              booking.summary,
-              style: TextStyle(color: textColor),
-            ),
+            if (booking.items.isEmpty)
+              Text(
+                booking.summary,
+                style: TextStyle(color: textColor),
+              )
+            else
+              for (final item in booking.items)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${item.movieTitle} - ${item.quantity} ticket(s) x '
+                    '£${item.unitPrice.toStringAsFixed(2)} '
+                    '= £${item.lineTotal.toStringAsFixed(2)}',
+                    style: TextStyle(color: textColor),
+                  ),
+                ),
             const SizedBox(height: 4),
             Text(
               booking.date,

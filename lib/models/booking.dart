@@ -1,9 +1,12 @@
+import 'package:southsea_cinema/models/booking_item.dart';
+
 class Booking {
   final int? id;
   final int bookingNumber;
   final String summary;
   final double total;
   final String date;
+  final List<BookingItem> items;
 
   const Booking({
     this.id,
@@ -11,6 +14,7 @@ class Booking {
     required this.summary,
     required this.total,
     required this.date,
+    this.items = const <BookingItem>[],
   });
 
   Map<String, Object?> toMap() {

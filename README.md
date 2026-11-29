@@ -12,7 +12,7 @@ reviewing past bookings.
 - Remove individual tickets or all tickets for a film
 - View ticket and price totals
 - Check out and save bookings locally using SQLite
-- View past bookings
+- View past bookings, including their individual ticket items
 - Save customer settings with SharedPreferences
 - Switch between light and dark themes
 - Navigate using the app drawer
