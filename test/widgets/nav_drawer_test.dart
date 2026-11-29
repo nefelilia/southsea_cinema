@@ -30,10 +30,14 @@ Widget navDrawerTestApp(ThemeMode themeMode) {
             drawer: const NavDrawer(),
             body: const Text('Home screen'),
           ),
-      '/basket': (context) => const Scaffold(
+      '/basket': (context) => Scaffold(
+            drawer: NavDrawer(),
+            appBar: AppBar(title: Text('Cinema Basket')),
             body: Text('Basket screen'),
           ),
-      '/settings': (context) => const Scaffold(
+      '/settings': (context) => Scaffold(
+            drawer: NavDrawer(),
+            appBar: AppBar(title: Text('Cinema Settings')),
             body: Text('Settings screen'),
           ),
     },
@@ -41,6 +45,38 @@ Widget navDrawerTestApp(ThemeMode themeMode) {
 }
 
 void main() {
+  testWidgets('Close button dismisses the navigation drawer', (tester) async {
+    await tester.pumpWidget(navDrawerTestApp(ThemeMode.dark));
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Drawer), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.text('Cinema Home'), findsOneWidget);
+  });
+
+  testWidgets('Home tile returns to the home screen', (tester) async {
+    await tester.pumpWidget(navDrawerTestApp(ThemeMode.dark));
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('My Basket'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cinema Home'), findsOneWidget);
+    expect(find.text('Basket screen'), findsNothing);
+  });
+
   testWidgets('Navigation drawer colors follow both themes and routes work',
       (tester) async {
     for (final Brightness brightness in [

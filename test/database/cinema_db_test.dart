@@ -11,6 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   setUp(() async {
     sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfiNoIsolate;
 
     final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
       inMemoryDatabasePath,
@@ -41,6 +42,71 @@ void main() {
       date: '01/01/2026 10:00',
     );
   }
+
+  test('Fresh file-backed database creates tables and seed bookings', () async {
+    await CinemaDatabase.instance.close();
+
+    final Directory directory = await Directory.systemTemp.createTemp(
+      'southsea_cinema_fresh',
+    );
+
+    await databaseFactoryFfiNoIsolate.setDatabasesPath(directory.path);
+
+    final Database database = await CinemaDatabase.instance.database;
+    final List<Booking> bookings =
+        await CinemaDatabase.instance.getAllBookings();
+    final List<Map<String, Object?>> tables = await database.rawQuery(
+      "SELECT name FROM sqlite_master "
+      "WHERE type = 'table' AND name = 'booking_items'",
+    );
+    final List<Map<String, Object?>> version =
+        await database.rawQuery('PRAGMA user_version');
+
+    expect(version.first['user_version'], 2);
+    expect(tables.length, 1);
+    expect(bookings.length, 3);
+    expect(bookings[0].bookingNumber, 1003);
+    expect(bookings[1].bookingNumber, 1002);
+    expect(bookings[2].bookingNumber, 1001);
+
+    await CinemaDatabase.instance.close();
+    await databaseFactoryFfiNoIsolate.deleteDatabase(
+      path.join(directory.path, 'cinema_data.db'),
+    );
+    await directory.delete(recursive: true);
+  });
+
+  test('Closing and reopening database restores cached data', () async {
+    await CinemaDatabase.instance.close();
+
+    final Directory directory = await Directory.systemTemp.createTemp(
+      'southsea_cinema_reopen',
+    );
+
+    await databaseFactoryFfiNoIsolate.setDatabasesPath(directory.path);
+
+    await CinemaDatabase.instance.database;
+    await CinemaDatabase.instance.insertBooking(
+      buildRecord(1004, 'Reopened booking', 25.50),
+    );
+
+    await CinemaDatabase.instance.close();
+
+    await CinemaDatabase.instance.database;
+    final List<Booking> bookings =
+        await CinemaDatabase.instance.getAllBookings();
+
+    expect(bookings.length, 4);
+    expect(bookings[0].bookingNumber, 1004);
+    expect(bookings[0].summary, 'Reopened booking');
+    expect(bookings[0].total, 25.50);
+
+    await CinemaDatabase.instance.close();
+    await databaseFactoryFfiNoIsolate.deleteDatabase(
+      path.join(directory.path, 'cinema_data.db'),
+    );
+    await directory.delete(recursive: true);
+  });
 
   test('insertBooking stores a booking and returns its id', () async {
     final int id = await CinemaDatabase.instance.insertBooking(

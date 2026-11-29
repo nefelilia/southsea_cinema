@@ -37,6 +37,13 @@ void main() {
       expect(result, ThemeMode.dark);
     });
 
+    test('Rejects system mode instead of saving it', () async {
+      await expectLater(
+        repository.saveThemeMode(ThemeMode.system),
+        throwsArgumentError,
+      );
+    });
+
     test('Defaults to dark mode for invalid stored values', () async {
       for (final Object invalidValue in ['sepia', 1]) {
         SharedPreferencesAsyncPlatform.instance =

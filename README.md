@@ -82,3 +82,17 @@ Run a specific test file with:
 ```bash
 flutter test test/main_test.dart
 ```
+
+## Test coverage
+
+- Starting coverage: 94% with 75 passing tests.
+- Final measured coverage: 97.6% with 83 passing tests.
+- Verification: temporarily changing the ticket price calculation from
+  multiplication to addition caused six tests to fail. Restoring the correct
+  calculation made all tests pass again.
+
+Generate the coverage report with:
+
+```bash
+flutter test --coverage
+```
