@@ -7,8 +7,7 @@ void main() {
   setUp(() async {
     sqfliteFfiInit();
 
-    final Database database =
-        await databaseFactoryFfiNoIsolate.openDatabase(
+    final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
         version: 1,

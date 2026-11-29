@@ -1,14 +1,58 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Movie asset loader tests', () {
-    test('Loads all movies from the JSON asset', () async {
-      final repository = MovieRepository();
+  late MovieRepository repository;
 
-      final movies = await repository.loadMoviesFromAsset();
+  setUp(() {
+    repository = MovieRepository();
+  });
+
+  group('MovieRepository tests', () {
+    test('getMovies returns two movies', () async {
+      final List<Movie> movies = await repository.getMovies();
+
+      expect(movies.length, 2);
+    });
+
+    test('getMovies contains correct Harry Potter movies', () async {
+      final List<Movie> movies = await repository.getMovies();
+
+      expect(
+        movies[0].title,
+        "Harry Potter and the Philosopher's Stone",
+      );
+
+      expect(
+        movies[1].title,
+        'Harry Potter and the Chamber of Secrets',
+      );
+    });
+
+    test('getMovieById finds existing movie', () async {
+      final Movie? movie = await repository.getMovieById('hp1');
+
+      expect(movie, isNotNull);
+
+      expect(
+        movie!.title,
+        "Harry Potter and the Philosopher's Stone",
+      );
+
+      expect(movie.ticketPrice, 8.50);
+    });
+
+    test('getMovieById returns null for missing movie', () async {
+      final Movie? movie = await repository.getMovieById('unknown');
+
+      expect(movie, isNull);
+    });
+
+    test('Loads all movies from the JSON asset', () async {
+      final List<Movie> movies = await repository.loadMoviesFromAsset();
 
       expect(movies.length, 2);
 
@@ -42,9 +86,7 @@ void main() {
     });
 
     test('Loaded movies have valid synopses', () async {
-      final repository = MovieRepository();
-
-      final movies = await repository.loadMoviesFromAsset();
+      final List<Movie> movies = await repository.loadMoviesFromAsset();
 
       expect(
         movies[0].synopsis,

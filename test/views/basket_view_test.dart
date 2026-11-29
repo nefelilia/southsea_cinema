@@ -23,8 +23,7 @@ void main() {
     basketRepository.clearBasket();
     sqfliteFfiInit();
 
-    final Database database =
-        await databaseFactoryFfiNoIsolate.openDatabase(
+    final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
         version: 1,
@@ -57,8 +56,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    final List<Booking>? bookings =
-        await tester.runAsync(() async {
+    final List<Booking>? bookings = await tester.runAsync(() async {
       return await CinemaDatabase.instance.getAllBookings();
     });
 
@@ -84,8 +82,7 @@ void main() {
     basketRepository.addTickets(testMovie, 2);
 
     await tester.runAsync(() async {
-      final Database database =
-          await CinemaDatabase.instance.database;
+      final Database database = await CinemaDatabase.instance.database;
 
       await database.execute('DROP TABLE bookings');
 
@@ -111,8 +108,7 @@ void main() {
     );
   });
 
-  testWidgets('Past bookings appear newest first',
-      (WidgetTester tester) async {
+  testWidgets('Past bookings appear newest first', (WidgetTester tester) async {
     await tester.runAsync(() async {
       await CinemaDatabase.instance.insertBooking(
         const Booking(
@@ -147,11 +143,9 @@ void main() {
       findsOneWidget,
     );
 
-    final double newestY =
-        tester.getTopLeft(find.text('Booking #1002')).dy;
+    final double newestY = tester.getTopLeft(find.text('Booking #1002')).dy;
 
-    final double oldestY =
-        tester.getTopLeft(find.text('Booking #1001')).dy;
+    final double oldestY = tester.getTopLeft(find.text('Booking #1001')).dy;
 
     expect(newestY, lessThan(oldestY));
   });

@@ -32,8 +32,7 @@ void main() {
 
     expect(restored.id, 7);
     expect(restored.bookingNumber, 1010);
-    expect(restored.summary,
-        '1 x Harry Potter and the Chamber of Secrets');
+    expect(restored.summary, '1 x Harry Potter and the Chamber of Secrets');
     expect(restored.total, 9.50);
     expect(restored.date, '02/01/2026 10:20');
     expect(restored.toMap(), row);

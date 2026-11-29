@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
@@ -207,7 +206,6 @@ class _BasketViewState extends State<BasketView> {
             style: cinemaHeaderStyle,
           ),
           const SizedBox(height: 20),
-
           if (items.isEmpty)
             const Center(
               child: Text(
@@ -304,7 +302,6 @@ class _BasketViewState extends State<BasketView> {
               ),
             ),
           ],
-
           const SizedBox(height: 20),
           const Divider(),
           const SizedBox(height: 20),
